@@ -1,5 +1,8 @@
 # Project state
 
+> **ARCHIVED — arm64 path abandoned 2026-12-10.** See `docs/STRATEGY_32BIT.md`.
+> Everything below describes the old arm64 golden-`.so` attempt. Kept as history only.
+
 > Confirmed facts, hypotheses and unknowns are kept separate on purpose.
 > Source: `JOURNAL.md` (2026-12-01) and `discoveries/009_*` from `fm-revive`.
 

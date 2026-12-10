@@ -30,6 +30,10 @@ debloated NoxPlayer. It is the lightest practical option here:
 - `RunNox.bat` runs it; `RunNox-Root.bat` runs with `-root:true`.
 - `adb.exe` is included at `NoxPlayer\Nox\bin\adb.exe`.
 
+**Direction change (2026-12-10):** arm64 is abandoned. We now target the
+**armeabi-v7a** build, which the 32-bit Nox core runs via `libhoudini`.
+See `docs/STRATEGY_32BIT.md`. The 64-bit core swap below is no longer needed.
+
 **Important finding (2026-12-10):** BareNox's default `Setup.bat` pulls the
 **32-bit** Nox package. Verified locally after setup:
 `ro.build.version.release=7.1.2`, `ro.product.cpu.abi=x86`,
