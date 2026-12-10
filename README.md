@@ -10,7 +10,7 @@ small analysis scripts, and the recovered Frida hook as text.
 
 | Where | What happens |
 | --- | --- |
-| **This PC (Tiny10)** | Research in the browser, run the small local Python server, drive a lightweight Android emulator with `adb`, read logcat. **No builds, no repacking, no decompiling here.** |
+| **This PC (Tiny10)** | Research in the browser, run the small local Python server, drive **BareNox** (portable NoxPlayer) with its bundled `adb`, read logcat. **No builds, no repacking, no decompiling here.** |
 | **GitHub** | All heavy work in GitHub Actions: jadx/Ghidra-style analysis, patching, APK repack/sign, artifacts. See `docs/GITHUB_BUILD.md`. |
 
 ## Ground rules

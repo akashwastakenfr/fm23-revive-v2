@@ -13,41 +13,50 @@ needed if we later switch to system-wide Frida-server / MITM CA installs.
 | --- | --- | --- |
 | Chrome | research + this repo | already working via browse |
 | Python (portable/embeddable zip) | runs `server/main.py` | ~11 MB, unzip and run `python.exe`; no installer, no PATH changes |
-| `adb` | talk to the emulator | ships inside LDPlayer/MuMu/Nox install folders — no separate download needed |
+| `adb` | talk to the emulator | ships inside BareNox at `NoxPlayer\Nox\bin\adb.exe` — no separate download |
 | Emulator | runs the APK | see below |
 
 The old Python server is a few hundred KB. It is not a heavy process.
 
-## 2. Emulator choice (research findings — verify yourself)
+## 2. Emulator: BareNox (chosen)
 
-Web research (Guru99 + Codersera, 2026 — both affiliate-style, so treat as leads)
-converges on these for weak PCs:
+[`akshayalix/BareNox`](https://github.com/akshayalix/BareNox) is a portable,
+debloated NoxPlayer. It is the lightest practical option here:
 
-1. **NoxPlayer Lite** — "low-memory launcher", Android 5/7/9, works on 1–2 GB RAM,
-   VT optional. Officially from `bignox.com`. Best fit for a true low-end Tiny10 box.
-   Caveat: older Android versions; check FIFA Mobile 23 launches on it.
-2. **LDPlayer (9/14)** — editor's choice on Guru99 and known-good for FIFA Mobile,
-   root toggle, built-in adb. Needs **≥4 GB RAM and VT enabled**; heavier than Nox Lite.
-   Use this if the machine can spare the RAM.
-3. **MuMu / MuMu Nebula** — Android 12, optimised for low-end PCs, reportedly
-   ~3 s startup. Some sources say the Nebula build is **delisted** — only download
-   from the official MuMu site, never a third-party mirror.
+- Release zip is only **10.7 MB** (`BareNox_04-10-23.zip`, v1).
+- `Setup.bat` downloads the official full Nox package from `bignox.com` and
+  **extracts** it into `NoxPlayer\Nox` with bundled 7-Zip — no installer, no services.
+- `Debloat.bat` removes a pile of `/system/app` bloat and installs Nova Launcher.
+- `RunNox.bat` runs it; `RunNox-Root.bat` runs with `-root:true`.
+- `adb.exe` is included at `NoxPlayer\Nox\bin\adb.exe`.
 
-Avoid (widely reported as unsuitable on 2 GB / no VT / no GPU): Genymotion,
-BlueStacks 5 standard, MEmu standard, Droid4X, Andy, standard Nox (use Lite).
+Known caveat from the repo: it cannot stop Nox from installing `BigNoxVM`. That is
+acceptable — it is still far lighter than a full BlueStacks/LDPlayer install.
+The project is from 2023, so verify the downloaded Nox Android version runs
+FIFA Mobile 23; if it does not, fall back to LDPlayer (needs ≥4 GB RAM + VT).
 
-**We do not need smooth 60 FPS.** We only need the client to reach `FrontEndNode`,
-perform its requests, and produce logs. So the lightest emulator that boots the APK
-wins — pick NoxPlayer Lite first, fall back to LDPlayer if it fails.
+**We do not need smooth 60 FPS** — only boot-to-`FrontEndNode`, requests, and logs.
 
-## 3. Emulator setup (light config)
+## 3. BareNox setup (light config)
 
-- RAM: 2 GB (3 GB if LDPlayer and host has ≥4 GB).
-- CPU: 2 cores. Resolution 720p, FPS cap 30.
-- Graphics: try DirectX/OpenGL, whichever boots (Nox has a toggle).
-- Root: enable only if a future step needs Frida-server or a system CA cert.
-- Import the local HTTP proxy/CA **only** if doing MITM; the gadget build redirects
-  `curl` URLs itself (see `reference/hook_recovered.js`, `CURLOPT_URL` hook).
+```bat
+REM 1. get the small release
+curl -L -o BareNox.zip https://github.com/akshayalix/BareNox/releases/download/v1/BareNox_04-10-23.zip
+REM 2. extract, then in the extracted folder:
+Setup.bat        REM downloads + extracts portable Nox into NoxPlayer\Nox
+REM 3. first boot with root so debloat can remount /system:
+RunNox-Root.bat
+REM 4. with Nox running:
+Debloat.bat      REM adb root + remount, removes bloat, installs Nova
+REM 5. restart; for normal testing use RunNox.bat
+```
+
+Inside Nox settings: RAM 2 GB, CPU 2 cores, 720p, FPS cap 30. Try DirectX vs
+OpenGL if it will not boot. We only need root for a future Frida-server/system-CA
+step — the gadget build redirects URLs in-process (see `CURLOPT_URL` hook in
+`reference/hook_recovered.js`), so plain `RunNox.bat` is normally enough.
+
+Import a local HTTP proxy/CA **only** if doing MITM.
 
 ## 4. The test loop
 
@@ -56,13 +65,14 @@ REM 1. start local server (portable python, from repo root of the old work)
 C:\path\to\python.exe server\main.py
 
 REM 2. install the build downloaded from the GitHub Actions artifact
-adb connect 127.0.0.1:<emulator-adb-port>
-adb install -r fm23-build.apk
-adb shell am start -n com.ea.gp.fifamobile/.FifaMainActivity
+REM    adb ships with BareNox:
+BareNox\NoxPlayer\Nox\bin\adb.exe devices
+BareNox\NoxPlayer\Nox\bin\adb.exe install -r fm23-build.apk
+BareNox\NoxPlayer\Nox\bin\adb.exe shell am start -n com.ea.gp.fifamobile/.FifaMainActivity
 
 REM 3. watch the hook + crash
-adb logcat -s FM18_HOOK
-adb logcat -b crash
+BareNox\NoxPlayer\Nox\bin\adb.exe logcat -s FM18_HOOK
+BareNox\NoxPlayer\Nox\bin\adb.exe logcat -b crash
 ```
 
 Capture per run:
