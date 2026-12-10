@@ -12,7 +12,7 @@ needed if we later switch to system-wide Frida-server / MITM CA installs.
 | Tool | Why | Notes |
 | --- | --- | --- |
 | Chrome | research + this repo | already working via browse |
-| Python (portable/embeddable zip) | runs `server/main.py` | ~11 MB, unzip and run `python.exe`; no installer, no PATH changes |
+| Python (portable/embeddable zip) | runs `server/main.py` | installed locally at `python-portable\python.exe` (3.11.9, 10.7 MB); no installer |
 | `adb` | talk to the emulator | ships inside BareNox at `NoxPlayer\Nox\bin\adb.exe` — no separate download |
 | Emulator | runs the APK | see below |
 
@@ -30,10 +30,20 @@ debloated NoxPlayer. It is the lightest practical option here:
 - `RunNox.bat` runs it; `RunNox-Root.bat` runs with `-root:true`.
 - `adb.exe` is included at `NoxPlayer\Nox\bin\adb.exe`.
 
-Known caveat from the repo: it cannot stop Nox from installing `BigNoxVM`. That is
-acceptable — it is still far lighter than a full BlueStacks/LDPlayer install.
-The project is from 2023, so verify the downloaded Nox Android version runs
-FIFA Mobile 23; if it does not, fall back to LDPlayer (needs ≥4 GB RAM + VT).
+**Important finding (2026-12-10):** BareNox's default `Setup.bat` pulls the
+**32-bit** Nox package. Verified locally after setup:
+`ro.build.version.release=7.1.2`, `ro.product.cpu.abi=x86`,
+`ro.product.cpu.abilist=x86,armeabi-v7a,armeabi` — no arm64 translation.
+Our golden native lib is ARM64, so the default core cannot run it.
+
+Fix: replace the extracted core with Nox's official **64-bit** package:
+`https://www.bignox.com/en/download/fullPackage/win_64?beta`
+Download, extract over `NoxPlayer\Nox` with bundled 7-Zip (`-y`), then re-copy
+`Tools\Scripts\*` into `NoxPlayer\`. Verify `abilist64` and `houdini64` after boot.
+
+Other caveats: repo cannot stop Nox installing `BigNoxVM`; acceptable. Still far
+lighter than BlueStacks/LDPlayer. If 64-bit Nox still cannot run the build, fall
+back to LDPlayer (needs ≥4 GB RAM + VT).
 
 **We do not need smooth 60 FPS** — only boot-to-`FrontEndNode`, requests, and logs.
 
@@ -48,7 +58,11 @@ REM 3. first boot with root so debloat can remount /system:
 RunNox-Root.bat
 REM 4. with Nox running:
 Debloat.bat      REM adb root + remount, removes bloat, installs Nova
-REM 5. restart; for normal testing use RunNox.bat
+REM 5. IMPORTANT: swap in the 64-bit core (see section 2)
+curl -L -o Nox64.exe https://www.bignox.com/en/download/fullPackage/win_64?beta
+Tools\7-Zip\7za.exe x -y Nox64.exe -oNoxPlayer\Nox
+copy Tools\Scripts\* NoxPlayer\
+REM 6. first boot rooted, run Debloat.bat again if needed, then restart normal
 ```
 
 Inside Nox settings: RAM 2 GB, CPU 2 cores, 720p, FPS cap 30. Try DirectX vs
