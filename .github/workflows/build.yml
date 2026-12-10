@@ -1,0 +1,59 @@
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: 'What should this run investigate?'
+        required: false
+        default: 'manual research run'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify curated docs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          required = [
+              'README.md',
+              'docs/STATE.md',
+              'docs/PROTOCOL.md',
+              'docs/BINARY_MAP.md',
+              'docs/TESTING.md',
+              'docs/GITHUB_BUILD.md',
+              'reference/hook_recovered.js',
+          ]
+          missing = [p for p in required if not Path(p).exists()]
+          if missing:
+              raise SystemExit('missing: ' + ', '.join(missing))
+          print('repo scaffold OK')
+          PY
+
+      # TODO (after private asset repo exists):
+      # - name: Fetch source assets
+      #   env: { ASSETS_TOKEN: "${{ secrets.ASSETS_TOKEN }}" }
+      #   run: bash scripts/fetch_assets.sh
+      # - name: Decompile with jadx
+      #   run: bash scripts/analyze.sh
+      # - name: Patch native lib / hook
+      #   run: bash scripts/patch.sh
+      # - name: Repack and sign APK
+      #   run: bash scripts/repack.sh
+      # - uses: actions/upload-artifact@v4
+      #   with: { name: fm23-build, path: out/*.apk, retention-days: 90 }
+
+      - name: Next step
+        run: echo "Scaffold verified. Heavy jobs are TODO — see docs/GITHUB_BUILD.md"
